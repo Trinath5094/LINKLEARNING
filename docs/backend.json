@@ -1,0 +1,140 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the LinkLearn application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's display name."
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "URL of the user's profile picture.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "email"
+      ]
+    },
+    "Resource": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Resource",
+      "type": "object",
+      "description": "Represents a learning resource saved by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Resource entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Resource)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the learning resource."
+        },
+        "url": {
+          "type": "string",
+          "description": "URL of the learning resource.",
+          "format": "uri"
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of the learning resource (e.g., 'YouTube', 'Blog', 'PDF')."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Tags associated with the learning resource.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "progress": {
+          "type": "string",
+          "description": "Progress status of the learning resource ('Not Started', 'In Progress', 'Completed')."
+        },
+        "timeSpent": {
+          "type": "number",
+          "description": "Time spent studying the resource (in minutes)."
+        },
+        "dateAdded": {
+          "type": "string",
+          "description": "Date and time when the resource was added.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "url",
+        "category",
+        "progress",
+        "timeSpent",
+        "dateAdded"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. Uses path-based ownership for private data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/resources/{resourceId}",
+        "definition": {
+          "entityName": "Resource",
+          "schema": {
+            "$ref": "#/backend/entities/Resource"
+          },
+          "description": "Stores learning resources associated with a user. Uses path-based ownership for private user data. The 'userId' field within each resource document links it to its owner, enabling secure data management and retrieval.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "resourceId",
+              "description": "The unique identifier for the learning resource."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to organize user data and learning resources within the 'LinkLearn' application. User data is stored under the `/users/{userId}` path, ensuring private access to individual user profiles. Learning resources associated with each user are stored in a subcollection `/users/{userId}/resources/{resourceId}`. This hierarchical structure provides clear ownership and simplifies security rules, leveraging path-based authorization. The 'userId' field within each resource document explicitly links the resource to its owner, enabling efficient data retrieval and secure data management. This approach ensures Authorization Independence by not relying on parent document data for access control, crucial for atomic operations and scalability. For QAPs, the hierarchical structure inherently supports secure list operations. Only the authenticated user can list resources under their respective `/users/{userId}/resources` path, due to Firebase security rules based on user ID. Therefore, listing is secured by the path structure and authentication context, effectively preventing unauthorized access."
+  }
+}

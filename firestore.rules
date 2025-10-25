@@ -1,0 +1,64 @@
+/**
+ * @file Firebase Security Rules for LinkLearn application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model.  Each user can only access their own profile data and the learning resources they have created.
+ *
+ * Data Structure:
+ * - User profiles are stored in `/users/{userId}`.
+ * - Learning resources are stored in `/users/{userId}/resources/{resourceId}`.
+ *
+ * Key Security Decisions:
+ * - Users can only create, read, update, and delete their own resources.
+ * - Listing resources is restricted to the owner.
+ * - No global admin roles are defined.
+ *
+ * Denormalization for Authorization:
+ * - Resource documents contain a `userId` field that is used to enforce ownership, avoiding the need for complex queries.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Controls access to user profile information.
+     * @path /users/{userId}
+     * @allow (create) Signed-in user creates their own profile (userId matches auth.uid).
+     * @allow (get, update, delete) Signed-in user accesses their own profile (userId matches auth.uid).
+     * @deny (create, update, delete) Signed-in user tries to access another user's profile (userId does not match auth.uid).
+     * @deny (list) Listing all users is not allowed.
+     * @principle Enforces document ownership for user profiles.
+     */
+    match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false; // Listing all users is not permitted.
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Controls access to learning resources associated with a user.
+     * @path /users/{userId}/resources/{resourceId}
+     * @allow (create) Signed-in user creates a resource under their own user ID.
+     * @allow (get, list, update, delete) Signed-in user accesses resources associated with their user ID.
+     * @deny (create, get, list, update, delete) Signed-in user tries to access resources under another user's ID.
+     * @principle Enforces document ownership for learning resources.
+     */
+    match /users/{userId}/resources/{resourceId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isOwner(userId) && resource != null && request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwner(userId) && resource != null;
+    }
+  }
+}
