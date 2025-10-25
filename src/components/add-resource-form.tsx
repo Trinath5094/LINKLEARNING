@@ -26,6 +26,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { useFirestore } from '@/firebase';
 
 const formSchema = z.object({
   title: z.string().min(2, 'Title must be at least 2 characters.'),
@@ -42,6 +43,7 @@ export default function AddResourceForm({ userId }: AddResourceFormProps) {
   const { toast } = useToast();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const firestore = useFirestore();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -57,7 +59,7 @@ export default function AddResourceForm({ userId }: AddResourceFormProps) {
     setIsSubmitting(true);
     try {
       const tagsArray = values.tags.split(',').map((tag) => tag.trim()).filter(Boolean);
-      await addResource(userId, { ...values, tags: tagsArray });
+      await addResource(firestore, userId, { ...values, tags: tagsArray });
       toast({
         title: 'Resource Added!',
         description: `"${values.title}" has been saved to your library.`,

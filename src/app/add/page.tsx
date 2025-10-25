@@ -1,22 +1,22 @@
 'use client';
 
-import { useAuth } from '@/hooks/use-auth';
+import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import AddResourceForm from '@/components/add-resource-form';
 import Loader from '@/components/loader';
 
 export default function AddResourcePage() {
-  const { user, loading } = useAuth();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && !user) {
+    if (!isUserLoading && !user) {
       router.push('/login');
     }
-  }, [user, loading, router]);
+  }, [user, isUserLoading, router]);
   
-  if(loading || !user) {
+  if(isUserLoading || !user) {
     return <Loader />
   }
 

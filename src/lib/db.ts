@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  Firestore,
   onSnapshot,
   orderBy,
   query,
@@ -10,38 +11,22 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { db } from './firebase';
 import type { Resource, ResourceFormData } from './types';
+import {
+  addDocumentNonBlocking,
+  deleteDocumentNonBlocking,
+  updateDocumentNonBlocking,
+} from '@/firebase';
 
-const RESOURCES_COLLECTION = 'resources';
-
-// Get all resources for a user with real-time updates
-export function getResources(
-  userId: string,
-  callback: (resources: Resource[]) => void
-) {
-  const resourcesCollection = collection(db, RESOURCES_COLLECTION);
-  const q = query(
-    resourcesCollection,
-    where('userId', '==', userId),
-    orderBy('createdAt', 'desc')
-  );
-
-  const unsubscribe = onSnapshot(q, (querySnapshot) => {
-    const resources: Resource[] = [];
-    querySnapshot.forEach((doc) => {
-      resources.push({ id: doc.id, ...doc.data() } as Resource);
-    });
-    callback(resources);
-  });
-
-  return unsubscribe;
-}
 
 // Add a new resource
-export async function addResource(userId: string, data: ResourceFormData) {
-  const resourcesCollection = collection(db, RESOURCES_COLLECTION);
-  await addDoc(resourcesCollection, {
+export function addResource(
+  db: Firestore,
+  userId: string,
+  data: ResourceFormData
+) {
+  const resourcesCollection = collection(db, 'users', userId, 'resources');
+  return addDocumentNonBlocking(resourcesCollection, {
     ...data,
     userId,
     progress: 'Not Started',
@@ -51,16 +36,22 @@ export async function addResource(userId: string, data: ResourceFormData) {
 }
 
 // Update a resource
-export async function updateResource(
+export function updateResource(
+  db: Firestore,
+  userId: string,
   resourceId: string,
   data: Partial<Resource>
 ) {
-  const resourceDoc = doc(db, RESOURCES_COLLECTION, resourceId);
-  await updateDoc(resourceDoc, data);
+  const resourceDoc = doc(db, 'users', userId, 'resources', resourceId);
+  return updateDocumentNonBlocking(resourceDoc, data);
 }
 
 // Delete a resource
-export async function deleteResource(resourceId: string) {
-  const resourceDoc = doc(db, RESOURCES_COLLECTION, resourceId);
-  await deleteDoc(resourceDoc);
+export function deleteResource(
+  db: Firestore,
+  userId: string,
+  resourceId: string
+) {
+  const resourceDoc = doc(db, 'users', userId, 'resources', resourceId);
+  return deleteDocumentNonBlocking(resourceDoc);
 }

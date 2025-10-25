@@ -3,9 +3,8 @@
 import { useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { signInWithPopup } from 'firebase/auth';
-import { auth, googleProvider } from '@/lib/firebase';
-import { useAuth } from '@/hooks/use-auth';
+import { signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
+import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -13,25 +12,26 @@ import Loader from '@/components/loader';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const auth = useAuth();
+  const { user, isUserLoading } = useUser();
   const loginBg = PlaceHolderImages.find(p => p.id === 'login-background');
 
   useEffect(() => {
-    if (!loading && user) {
+    if (!isUserLoading && user) {
       router.push('/');
     }
-  }, [user, loading, router]);
+  }, [user, isUserLoading, router]);
 
   const handleGoogleSignIn = async () => {
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithPopup(auth, new GoogleAuthProvider());
       router.push('/');
     } catch (error) {
       console.error('Error during sign-in:', error);
     }
   };
   
-  if (loading || user) {
+  if (isUserLoading || user) {
     return <Loader />;
   }
 

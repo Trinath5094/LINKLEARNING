@@ -1,38 +1,35 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/hooks/use-auth';
-import { getResources } from '@/lib/db';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import type { Resource } from '@/lib/types';
 import AnalyticsClient from '@/components/analytics-client';
 import Loader from '@/components/loader';
+import { collection, query, where } from 'firebase/firestore';
 
 export default function AnalyticsPage() {
-  const { user, loading } = useAuth();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const [resources, setResources] = useState<Resource[]>([]);
-  const [dataLoading, setDataLoading] = useState(true);
+  const firestore = useFirestore();
+
+  const resourcesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, 'users', user.uid, 'resources'));
+  }, [firestore, user]);
+  
+  const { data: resources, isLoading: dataLoading } = useCollection<Resource>(resourcesQuery);
 
   useEffect(() => {
-    if (!loading && !user) {
+    if (!isUserLoading && !user) {
       router.push('/login');
     }
-  }, [user, loading, router]);
+  }, [user, isUserLoading, router]);
 
-  useEffect(() => {
-    if (user) {
-      const unsubscribe = getResources(user.uid, (fetchedResources) => {
-        setResources(fetchedResources);
-        setDataLoading(false);
-      });
-      return () => unsubscribe();
-    }
-  }, [user]);
 
-  if (loading || dataLoading || !user) {
+  if (isUserLoading || dataLoading || !user) {
     return <Loader />;
   }
 
-  return <AnalyticsClient resources={resources} />;
+  return <AnalyticsClient resources={resources || []} />;
 }

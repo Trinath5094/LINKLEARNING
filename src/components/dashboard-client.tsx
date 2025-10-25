@@ -59,6 +59,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { formatTime } from '@/lib/format-time';
+import { useFirestore } from '@/firebase';
 
 interface DashboardClientProps {
   initialResources: Resource[];
@@ -70,6 +71,7 @@ export default function DashboardClient({
   userId,
 }: DashboardClientProps) {
   const router = useRouter();
+  const firestore = useFirestore();
   const [resources, setResources] = useState<Resource[]>(initialResources);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortConfig, setSortConfig] = useState<{
@@ -82,11 +84,11 @@ export default function DashboardClient({
   }, [initialResources]);
 
   const handleProgressUpdate = async (id: string, progress: ProgressStatus) => {
-    await updateResource(id, { progress });
+    await updateResource(firestore, userId, id, { progress });
   };
   
   const handleDelete = async (id: string) => {
-    await deleteResource(id);
+    await deleteResource(firestore, userId, id);
   };
 
   const filteredAndSortedResources = useMemo(() => {
@@ -234,7 +236,7 @@ export default function DashboardClient({
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuItem asChild><a href={resource.url} target="_blank" rel="noopener noreferrer" className="cursor-pointer"><ExternalLink className="mr-2 h-4 w-4"/>Open Link</a></DropdownMenuItem>
                          <SummarizeDialog url={resource.url} />
-                         <StudyTimerDialog resource={resource} />
+                         <StudyTimerDialog resource={resource} userId={userId} />
                         <DropdownMenuSeparator />
                         <DropdownMenuSub>
                           <DropdownMenuSubTrigger><Edit className="mr-2 h-4 w-4"/>Change Status</DropdownMenuSubTrigger>

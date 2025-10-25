@@ -18,18 +18,21 @@ import type { Resource } from '@/lib/types';
 import { formatTime } from '@/lib/format-time';
 import { updateResource } from '@/lib/db';
 import { useToast } from '@/hooks/use-toast';
+import { useFirestore } from '@/firebase';
 
 interface StudyTimerDialogProps {
   resource: Resource;
+  userId: string;
 }
 
-export default function StudyTimerDialog({ resource }: StudyTimerDialogProps) {
+export default function StudyTimerDialog({ resource, userId }: StudyTimerDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [initialTime, setInitialTime] = useState(0); 
   const [sessionTime, setSessionTime] = useState(0);
   const [isActive, setIsActive] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const { toast } = useToast();
+  const firestore = useFirestore();
   
   useEffect(() => {
     if (isOpen) {
@@ -59,7 +62,7 @@ export default function StudyTimerDialog({ resource }: StudyTimerDialogProps) {
     
     const newTotalTime = initialTime + sessionTime;
     try {
-      await updateResource(resource.id, { timeSpent: newTotalTime });
+      await updateResource(firestore, userId, resource.id, { timeSpent: newTotalTime });
       toast({
         title: 'Time Saved!',
         description: `Your study session for "${resource.title}" has been recorded.`,
