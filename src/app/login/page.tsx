@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { signInAnonymously } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,12 +24,13 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleAnonymousSignIn = async () => {
+  const handleGoogleSignIn = async () => {
+    const provider = new GoogleAuthProvider();
     try {
-      await signInAnonymously(auth);
+      await signInWithPopup(auth, provider);
       router.push('/');
     } catch (error) {
-      console.error('Error during anonymous sign-in:', error);
+      console.error('Error during Google sign-in:', error);
     }
   };
   
@@ -62,10 +63,10 @@ export default function LoginPage() {
           <Button
             size="lg"
             className="w-full"
-            onClick={handleAnonymousSignIn}
+            onClick={handleGoogleSignIn}
           >
              <LogIn />
-            Sign In Anonymously
+            Sign In with Google
           </Button>
         </CardContent>
       </Card>
