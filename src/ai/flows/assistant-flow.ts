@@ -1,0 +1,56 @@
+'use server';
+
+/**
+ * @fileOverview A conversational AI assistant for the LinkLearn app.
+ *
+ * - chatWithAssistant - A function that handles the chat conversation.
+ * - ChatWithAssistantInput - The input type for the chatWithAssistant function.
+ * - ChatWithAssistantOutput - The return type for the chatWithAssistant function.
+ */
+
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
+
+const ChatWithAssistantInputSchema = z.object({
+  history: z
+    .array(z.any())
+    .describe('The chat history between the user and the assistant.'),
+});
+export type ChatWithAssistantInput = z.infer<typeof ChatWithAssistantInputSchema>;
+
+const ChatWithAssistantOutputSchema = z.object({
+  message: z.string().describe('The assistant\'s response.'),
+});
+export type ChatWithAssistantOutput = z.infer<typeof ChatWithAssistantOutputSchema>;
+
+export async function chatWithAssistant(
+  input: ChatWithAssistantInput
+): Promise<ChatWithAssistantOutput> {
+  return assistantFlow(input);
+}
+
+const assistantFlow = ai.defineFlow(
+  {
+    name: 'assistantFlow',
+    inputSchema: ChatWithAssistantInputSchema,
+    outputSchema: ChatWithAssistantOutputSchema,
+  },
+  async ({ history }) => {
+    const systemPrompt = `You are a helpful AI assistant for the LinkLearn application. Your goal is to help users discover, organize, and learn from online resources.
+
+You can chat with the user, answer their questions, and help them find new learning materials.
+
+When a user asks for a link or a resource, be ready to provide helpful suggestions. If you provide a URL, always use the markdown format for links, like [Title](URL).
+
+Current conversation:
+`;
+
+    const { output } = await ai.generate({
+      prompt: systemPrompt,
+      history,
+      model: 'googleai/gemini-2.5-flash',
+    });
+
+    return { message: output as string };
+  }
+);
