@@ -51,6 +51,6 @@ Current conversation:
       model: 'googleai/gemini-2.5-flash',
     });
 
-    return { message: output as string };
+    return { message: output || '' };
   }
 );
