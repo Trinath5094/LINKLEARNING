@@ -13,6 +13,7 @@ import { chatWithAssistant } from '@/ai/flows/assistant-flow';
 import { ScrollArea } from './ui/scroll-area';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import ReactMarkdown from 'react-markdown';
+import { useUser } from '@/firebase';
 
 const formSchema = z.object({
   message: z.string().min(1, 'Message cannot be empty.'),
@@ -30,6 +31,7 @@ interface AiAssistantClientProps {
 export default function AiAssistantClient({ userId }: AiAssistantClientProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isThinking, setIsThinking] = useState(false);
+  const { user } = useUser();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -113,6 +115,15 @@ export default function AiAssistantClient({ userId }: AiAssistantClientProps) {
                       {message.content}
                     </ReactMarkdown>
                   </div>
+                   {message.role === 'user' && user && (
+                    <Avatar className="h-8 w-8 border">
+                       {user.photoURL ? (
+                          <img src={user.photoURL} alt={user.displayName || 'User'} className="rounded-full" />
+                        ) : (
+                          <AvatarFallback>{user.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                        )}
+                    </Avatar>
+                  )}
                 </div>
               ))}
               {isThinking && (
