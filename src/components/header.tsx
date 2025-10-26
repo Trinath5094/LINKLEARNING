@@ -8,7 +8,6 @@ import {
   LineChart,
   LogOut,
   PlusCircle,
-  Presentation,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -38,7 +37,6 @@ export default function Header() {
     { href: '/', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/add', label: 'Add Link', icon: PlusCircle },
     { href: '/analytics', label: 'Analytics', icon: LineChart },
-    { href: '/presentation', label: 'Presentation', icon: Presentation },
   ];
 
   return (
