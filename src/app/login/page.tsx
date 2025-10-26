@@ -45,11 +45,11 @@ export default function LoginPage() {
           alt={loginBg.description}
           fill
           quality={100}
-          className="object-cover -z-10 opacity-30"
+          className="object-cover -z-10 opacity-10"
           data-ai-hint={loginBg.imageHint}
         />
       )}
-      <Card className="w-full max-w-md shadow-2xl">
+      <Card className="w-full max-w-md bg-background/80 backdrop-blur-sm">
         <CardHeader className="text-center">
           <CardTitle className="text-3xl font-headline">Welcome to LinkLearn</CardTitle>
           <CardDescription>Your personal micro-library for learning resources.</CardDescription>
@@ -60,7 +60,7 @@ export default function LoginPage() {
           </p>
           <Button
             size="lg"
-            className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
+            className="w-full"
             onClick={handleAnonymousSignIn}
           >
              <LogIn className="mr-2 h-4 w-4" />
