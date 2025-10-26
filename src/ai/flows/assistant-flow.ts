@@ -47,13 +47,15 @@ When a user asks for a link or a resource, be ready to provide helpful suggestio
     // We need to extract it to use as the prompt, and the rest becomes the history for the model.
     const lastUserMessage = history.pop()?.parts[0]?.text || '';
     
-    const { output } = await ai.generate({
+    const response = await ai.generate({
       model: 'googleai/gemini-2.5-flash',
       system: systemPrompt,
       prompt: lastUserMessage,
       history, // Pass the rest of the history
     });
 
-    return { message: output || '' };
+    const message = response.text;
+
+    return { message: message || '' };
   }
 );
