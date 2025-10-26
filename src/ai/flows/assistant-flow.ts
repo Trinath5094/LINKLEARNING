@@ -10,6 +10,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { MessageData } from 'genkit/model';
 
 const ChatWithAssistantInputSchema = z.object({
   history: z
@@ -19,7 +20,7 @@ const ChatWithAssistantInputSchema = z.object({
 export type ChatWithAssistantInput = z.infer<typeof ChatWithAssistantInputSchema>;
 
 const ChatWithAssistantOutputSchema = z.object({
-  message: z.string().describe('The assistant\'s response.'),
+  message: z.string().describe("The assistant's response."),
 });
 export type ChatWithAssistantOutput = z.infer<typeof ChatWithAssistantOutputSchema>;
 
@@ -41,14 +42,18 @@ const assistantFlow = ai.defineFlow(
 You can chat with the user, answer their questions, and help them find new learning materials.
 
 When a user asks for a link or a resource, be ready to provide helpful suggestions. If you provide a URL, always use the markdown format for links, like [Title](URL).
-
-Current conversation:
 `;
 
+    const lastUserMessage = history[history.length - 1]?.parts[0]?.text || '';
+
     const { output } = await ai.generate({
-      prompt: systemPrompt,
-      history,
       model: 'googleai/gemini-2.5-flash',
+      prompt: `${systemPrompt}
+      
+      Current conversation:
+      ${lastUserMessage}
+      `,
+      history,
     });
 
     return { message: output || '' };
