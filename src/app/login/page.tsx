@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { signInAnonymously } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,13 +28,14 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleAnonymousSignIn = async () => {
+  const handleGoogleSignIn = async () => {
     if (!auth) return;
     try {
-      await signInAnonymously(auth);
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
       router.push('/');
     } catch (error) {
-      console.error('Error during anonymous sign-in:', error);
+      console.error('Error during Google sign-in:', error);
     }
   };
 
@@ -50,7 +51,7 @@ export default function LoginPage() {
           alt={loginBg.description}
           fill
           quality={100}
-          className="object-cover -z-10 opacity-20"
+          className="object-cover -z-10 opacity-30"
           data-ai-hint={loginBg.imageHint}
         />
       )}
@@ -67,8 +68,8 @@ export default function LoginPage() {
           <p className="text-center text-muted-foreground">
             Sign in to start organizing your digital knowledge.
           </p>
-          <Button size="lg" className="w-full" onClick={handleAnonymousSignIn}>
-            Enter Anonymously
+          <Button size="lg" className="w-full" onClick={handleGoogleSignIn}>
+            Sign In with Google
           </Button>
         </CardContent>
       </Card>
