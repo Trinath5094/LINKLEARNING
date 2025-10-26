@@ -43,13 +43,15 @@ You can chat with the user, answer their questions, and help them find new learn
 When a user asks for a link or a resource, be ready to provide helpful suggestions. If you provide a URL, always use the markdown format for links, like [Title](URL).
 `;
 
+    // The history from the client includes the latest user message.
+    // We need to extract it to use as the prompt, and the rest becomes the history for the model.
     const lastUserMessage = history.pop()?.parts[0]?.text || '';
     
     const { output } = await ai.generate({
       model: 'googleai/gemini-2.5-flash',
       system: systemPrompt,
       prompt: lastUserMessage,
-      history,
+      history, // Pass the rest of the history
     });
 
     return { message: output || '' };
