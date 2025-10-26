@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { GoogleAuthProvider, signInAnonymously, signInWithPopup } from 'firebase/auth';
 import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import {
@@ -51,11 +51,11 @@ export default function LoginPage() {
           alt={loginBg.description}
           fill
           quality={100}
-          className="object-cover -z-10 opacity-30"
+          className="object-cover -z-10 opacity-20"
           data-ai-hint={loginBg.imageHint}
         />
       )}
-      <Card className="w-full max-w-md bg-card/90 backdrop-blur-sm">
+      <Card className="w-full max-w-md bg-card/80 backdrop-blur-sm">
         <CardHeader className="text-center">
           <CardTitle className="text-3xl font-headline">
             Welcome to LinkLearn
