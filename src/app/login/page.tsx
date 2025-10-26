@@ -4,7 +4,8 @@ import { useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
-  signInAnonymously,
+  GoogleAuthProvider,
+  signInWithPopup,
   UserCredential,
 } from 'firebase/auth';
 import { useAuth, useUser } from '@/firebase';
@@ -20,6 +21,7 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Loader from '@/components/loader';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
+import { ChromeIcon } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -41,28 +43,28 @@ export default function LoginPage() {
     const docSnap = await getDoc(userRef);
 
     if (!docSnap.exists()) {
-      // User is new, create a new document for anonymous user
+      // User is new, create a new document.
       await setDoc(userRef, {
         id: user.uid,
-        email: `anon_${user.uid}@example.com`,
-        displayName: 'Anonymous User',
-        photoURL: '',
+        email: user.email,
+        displayName: user.displayName,
+        photoURL: user.photoURL,
       });
     }
     // If user exists, we do nothing.
   };
 
-  const handleAnonymousSignIn = async () => {
+  const handleGoogleSignIn = async () => {
     if (!auth) return;
+    const provider = new GoogleAuthProvider();
     try {
-      const credential = await signInAnonymously(auth);
+      const credential = await signInWithPopup(auth, provider);
       await saveUserToFirestore(credential);
       router.push('/');
     } catch (error) {
-      console.error('Error during anonymous sign-in:', error);
+      console.error('Error during Google sign-in:', error);
     }
   };
-
 
   if (isUserLoading || user) {
     return <Loader />;
@@ -93,8 +95,9 @@ export default function LoginPage() {
           <p className="text-center text-muted-foreground">
             Sign in to start organizing your digital knowledge.
           </p>
-          <Button size="lg" className="w-full" onClick={handleAnonymousSignIn}>
-            Enter Anonymously
+          <Button size="lg" className="w-full" onClick={handleGoogleSignIn}>
+            <ChromeIcon className="mr-2 h-5 w-5" />
+            Sign In with Google
           </Button>
         </CardContent>
       </Card>
