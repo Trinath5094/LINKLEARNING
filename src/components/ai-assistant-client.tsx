@@ -100,11 +100,7 @@ export default function AiAssistantClient({ userId }: AiAssistantClientProps) {
                     </Avatar>
                   )}
                   <div
-                    className={`max-w-prose rounded-lg p-3 text-sm ${
-                      message.role === 'user'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted'
-                    }`}
+                    className="max-w-prose rounded-lg bg-muted p-3 text-sm"
                   >
                     <ReactMarkdown
                       className="prose prose-sm dark:prose-invert"
