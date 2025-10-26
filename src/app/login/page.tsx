@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { signInAnonymously } from 'firebase/auth';
 import { useAuth, useUser } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,13 +24,12 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleGoogleSignIn = async () => {
-    const provider = new GoogleAuthProvider();
+  const handleAnonymousSignIn = async () => {
     try {
-      await signInWithPopup(auth, provider);
+      await signInAnonymously(auth);
       router.push('/');
     } catch (error) {
-      console.error('Error during Google sign-in:', error);
+      console.error('Error during anonymous sign-in:', error);
     }
   };
   
@@ -63,11 +62,14 @@ export default function LoginPage() {
           <Button
             size="lg"
             className="w-full"
-            onClick={handleGoogleSignIn}
+            onClick={handleAnonymousSignIn}
           >
              <LogIn />
-            Sign In with Google
+            Sign In Anonymously
           </Button>
+          <p className="text-xs text-center text-muted-foreground pt-4">
+            Note: Google Sign-In is not enabled. Please go to your Firebase Console, select Authentication, go to the "Sign-in method" tab, and enable the Google provider.
+          </p>
         </CardContent>
       </Card>
     </div>
