@@ -1,4 +1,3 @@
-'use server';
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp as initializeServerApp, getApp as getServerApp, getApps as getServerApps, type FirebaseApp as FirebaseServerApp } from 'firebase-admin/app';
