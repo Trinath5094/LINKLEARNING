@@ -10,8 +10,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { getFirestore } from 'firebase/firestore';
-import { initializeFirebase } from '@/firebase';
+import { initializeServerFirebase } from '@/firebase/server';
 import { saveChatMessage } from '@/lib/db';
 
 const ChatWithAssistantInputSchema = z.object({
@@ -40,7 +39,7 @@ const assistantFlow = ai.defineFlow(
     outputSchema: ChatWithAssistantOutputSchema,
   },
   async ({ history, userId }) => {
-    const { firestore } = initializeFirebase();
+    const { firestore } = initializeServerFirebase();
     const systemPrompt = `You are a helpful AI assistant for the LinkLearn application. Your goal is to help users discover, organize, and learn from online resources.
 
 You can chat with the user, answer their questions, and help them find new learning materials.
