@@ -9,7 +9,7 @@ export function initializeServerFirebase() {
   if (!getServerApps().length) {
     const app = initializeServerApp({
         credential: cert({
-            projectId: firebaseConfig.projectId,
+            project_id: firebaseConfig.projectId,
             private_key: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n') || '',
             client_email: process.env.FIREBASE_CLIENT_EMAIL || '',
         }),
