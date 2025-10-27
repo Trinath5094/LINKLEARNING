@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,7 +13,10 @@ import { chatWithAssistant } from '@/ai/flows/assistant-flow';
 import { ScrollArea } from './ui/scroll-area';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import ReactMarkdown from 'react-markdown';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
+import type { ChatMessage } from '@/lib/types';
+import { formatDistanceToNow } from 'date-fns';
 
 const formSchema = z.object({
   message: z.string().min(1, 'Message cannot be empty.'),
@@ -22,6 +25,7 @@ const formSchema = z.object({
 interface Message {
   role: 'user' | 'model';
   content: string;
+  createdAt?: any;
 }
 
 interface AiAssistantClientProps {
@@ -32,6 +36,28 @@ export default function AiAssistantClient({ userId }: AiAssistantClientProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isThinking, setIsThinking] = useState(false);
   const { user } = useUser();
+  const firestore = useFirestore();
+
+  const chatHistoryQuery = useMemoFirebase(() => {
+    if (!userId || !firestore) return null;
+    return query(
+      collection(firestore, 'users', userId, 'chatHistory'),
+      orderBy('createdAt', 'asc')
+    );
+  }, [userId, firestore]);
+
+  const { data: initialHistory, isLoading: historyLoading } = useCollection<ChatMessage>(chatHistoryQuery);
+
+  useEffect(() => {
+    if (initialHistory) {
+      const formattedHistory = initialHistory.map(msg => ({
+        role: msg.role,
+        content: msg.content,
+        createdAt: msg.createdAt,
+      }));
+      setMessages(formattedHistory);
+    }
+  }, [initialHistory]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -48,18 +74,16 @@ export default function AiAssistantClient({ userId }: AiAssistantClientProps) {
     form.reset();
 
     try {
-      const history = newMessages.map((msg) => ({
+      const historyForApi = newMessages.map((msg) => ({
         role: msg.role,
         parts: [{ text: msg.content }],
       }));
 
-      const result = await chatWithAssistant({ history });
-      const assistantMessage: Message = {
-        role: 'model',
-        content: result.message,
-      };
-      setMessages([...newMessages, assistantMessage]);
-    } catch (error) {
+      const result = await chatWithAssistant({ history: historyForApi, userId });
+      // The assistant flow now saves the messages, so we don't need to add them here.
+      // The real-time listener will pick up the new messages.
+    } catch (error)
+    {
       console.error('AI assistant error:', error);
       const errorMessage: Message = {
         role: 'model',
@@ -85,6 +109,11 @@ export default function AiAssistantClient({ userId }: AiAssistantClientProps) {
         <CardContent className="flex flex-1 flex-col p-0">
           <ScrollArea className="flex-1 p-6">
             <div className="space-y-4">
+              {historyLoading && (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              )}
               {messages.map((message, index) => (
                 <div
                   key={index}
@@ -99,17 +128,24 @@ export default function AiAssistantClient({ userId }: AiAssistantClientProps) {
                       </AvatarFallback>
                     </Avatar>
                   )}
-                  <div
-                    className="max-w-prose rounded-lg bg-muted p-3 text-sm"
-                  >
-                    <ReactMarkdown
-                      className="prose prose-sm dark:prose-invert"
-                      components={{
-                        a: ({node, ...props}) => <a {...props} target="_blank" rel="noopener noreferrer" className="text-accent underline" />,
-                      }}
+                  <div className="group relative">
+                    <div
+                      className="max-w-prose rounded-lg bg-muted p-3 text-sm"
                     >
-                      {message.content}
-                    </ReactMarkdown>
+                      <ReactMarkdown
+                        className="prose prose-sm dark:prose-invert"
+                        components={{
+                          a: ({node, ...props}) => <a {...props} target="_blank" rel="noopener noreferrer" className="text-accent underline" />,
+                        }}
+                      >
+                        {message.content}
+                      </ReactMarkdown>
+                    </div>
+                     {message.createdAt && (
+                        <div className="invisible absolute -bottom-5 right-2 text-xs text-muted-foreground group-hover:visible">
+                          {formatDistanceToNow(message.createdAt.toDate(), { addSuffix: true })}
+                        </div>
+                      )}
                   </div>
                    {message.role === 'user' && user && (
                     <Avatar className="h-8 w-8 border">
@@ -122,7 +158,7 @@ export default function AiAssistantClient({ userId }: AiAssistantClientProps) {
                   )}
                 </div>
               ))}
-              {isThinking && (
+              {isThinking && !historyLoading && (
                  <div className="flex items-start gap-3">
                     <Avatar className="h-8 w-8 border">
                       <AvatarFallback>
@@ -152,12 +188,13 @@ export default function AiAssistantClient({ userId }: AiAssistantClientProps) {
                           placeholder="Ask for a learning resource..."
                           autoComplete="off"
                           {...field}
+                          disabled={historyLoading}
                         />
                       </FormControl>
                     </FormItem>
                   )}
                 />
-                <Button type="submit" disabled={isThinking}>
+                <Button type="submit" disabled={isThinking || historyLoading}>
                   {isThinking ? (
                     <Loader2 className="animate-spin" />
                   ) : (

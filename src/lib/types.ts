@@ -20,3 +20,18 @@ export interface ResourceFormData {
   category: string;
   tags: string[];
 }
+
+export type ChatMessageRole = 'user' | 'model';
+
+export interface ChatMessage {
+    id: string;
+    userId: string;
+    role: ChatMessageRole;
+    content: string;
+    createdAt: Timestamp;
+}
+
+export interface ChatMessageData {
+    role: ChatMessageRole;
+    content: string;
+}

@@ -10,11 +10,15 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { getFirestore } from 'firebase/firestore';
+import { initializeFirebase } from '@/firebase';
+import { saveChatMessage } from '@/lib/db';
 
 const ChatWithAssistantInputSchema = z.object({
   history: z
     .array(z.any())
     .describe('The chat history between the user and the assistant.'),
+  userId: z.string().describe('The ID of the user.'),
 });
 export type ChatWithAssistantInput = z.infer<typeof ChatWithAssistantInputSchema>;
 
@@ -35,7 +39,8 @@ const assistantFlow = ai.defineFlow(
     inputSchema: ChatWithAssistantInputSchema,
     outputSchema: ChatWithAssistantOutputSchema,
   },
-  async ({ history }) => {
+  async ({ history, userId }) => {
+    const { firestore } = initializeFirebase();
     const systemPrompt = `You are a helpful AI assistant for the LinkLearn application. Your goal is to help users discover, organize, and learn from online resources.
 
 You can chat with the user, answer their questions, and help them find new learning materials.
@@ -45,16 +50,27 @@ When a user asks for a link or a resource, be ready to provide helpful suggestio
 
     // The history from the client includes the latest user message.
     // We need to extract it to use as the prompt, and the rest becomes the history for the model.
-    const lastUserMessage = history.pop()?.parts[0]?.text || '';
+    const lastUserMessage = history.pop();
+    const lastUserMessageContent = lastUserMessage?.parts[0]?.text || '';
     
+    // Save user message to Firestore
+    if (lastUserMessageContent) {
+        await saveChatMessage(firestore, userId, { role: 'user', content: lastUserMessageContent });
+    }
+
     const response = await ai.generate({
       model: 'googleai/gemini-2.5-flash',
       system: systemPrompt,
-      prompt: lastUserMessage,
+      prompt: lastUserMessageContent,
       history, // Pass the rest of the history
     });
 
     const message = response.text;
+    
+    // Save model response to Firestore
+    if (message) {
+        await saveChatMessage(firestore, userId, { role: 'model', content: message });
+    }
 
     return { message: message || '' };
   }

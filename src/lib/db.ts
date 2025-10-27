@@ -11,7 +11,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import type { Resource, ResourceFormData } from './types';
+import type { Resource, ResourceFormData, ChatMessageData } from './types';
 import {
   addDocumentNonBlocking,
   deleteDocumentNonBlocking,
@@ -54,4 +54,18 @@ export function deleteResource(
 ) {
   const resourceDoc = doc(db, 'users', userId, 'resources', resourceId);
   return deleteDocumentNonBlocking(resourceDoc);
+}
+
+// Save a chat message
+export function saveChatMessage(
+  db: Firestore,
+  userId: string,
+  data: ChatMessageData
+) {
+    const chatHistoryCollection = collection(db, 'users', userId, 'chatHistory');
+    return addDocumentNonBlocking(chatHistoryCollection, {
+        ...data,
+        userId,
+        createdAt: serverTimestamp(),
+    });
 }

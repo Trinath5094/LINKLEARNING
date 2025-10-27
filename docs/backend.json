@@ -88,6 +88,42 @@
         "timeSpent",
         "dateAdded"
       ]
+    },
+    "ChatMessage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChatMessage",
+      "type": "object",
+      "description": "Represents a single message in the AI assistant chat history.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ChatMessage entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user who sent or received the message."
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the message sender, either 'user' or 'model'."
+        },
+        "content": {
+          "type": "string",
+          "description": "The text content of the message."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the message was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "role",
+        "content",
+        "createdAt"
+      ]
     }
   },
   "auth": {
@@ -129,6 +165,26 @@
             {
               "name": "resourceId",
               "description": "The unique identifier for the learning resource."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/chatHistory/{messageId}",
+        "definition": {
+          "entityName": "ChatMessage",
+          "schema": {
+            "$ref": "#/backend/entities/ChatMessage"
+          },
+          "description": "Stores the chat history for the AI assistant for each user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "messageId",
+              "description": "The unique identifier for the chat message."
             }
           ]
         }
