@@ -10,8 +10,6 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { initializeServerFirebase } from '@/firebase/server';
-import { saveChatMessage } from '@/lib/db';
 
 const ChatWithAssistantInputSchema = z.object({
   history: z
@@ -39,7 +37,6 @@ const assistantFlow = ai.defineFlow(
     outputSchema: ChatWithAssistantOutputSchema,
   },
   async ({ history, userId }) => {
-    const { firestore } = initializeServerFirebase();
     const systemPrompt = `You are a helpful AI assistant for the LinkLearn application. Your goal is to help users discover, organize, and learn from online resources.
 
 You can chat with the user, answer their questions, and help them find new learning materials.
@@ -51,11 +48,6 @@ When a user asks for a link or a resource, be ready to provide helpful suggestio
     // We need to extract it to use as the prompt, and the rest becomes the history for the model.
     const lastUserMessage = history.pop();
     const lastUserMessageContent = lastUserMessage?.parts[0]?.text || '';
-    
-    // Save user message to Firestore
-    if (lastUserMessageContent) {
-        await saveChatMessage(firestore, userId, { role: 'user', content: lastUserMessageContent });
-    }
 
     const response = await ai.generate({
       model: 'googleai/gemini-2.5-flash',
@@ -65,11 +57,6 @@ When a user asks for a link or a resource, be ready to provide helpful suggestio
     });
 
     const message = response.text;
-    
-    // Save model response to Firestore
-    if (message) {
-        await saveChatMessage(firestore, userId, { role: 'model', content: message });
-    }
 
     return { message: message || '' };
   }

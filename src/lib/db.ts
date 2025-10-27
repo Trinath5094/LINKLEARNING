@@ -16,6 +16,7 @@ import {
   addDocumentNonBlocking,
   deleteDocumentNonBlocking,
   updateDocumentNonBlocking,
+  setDocumentNonBlocking,
 } from '@/firebase';
 
 
@@ -26,7 +27,8 @@ export function addResource(
   data: ResourceFormData
 ) {
   const resourcesCollection = collection(db, 'users', userId, 'resources');
-  return addDocumentNonBlocking(resourcesCollection, {
+  // Do not await, let it run in the background
+  addDoc(resourcesCollection, {
     ...data,
     userId,
     progress: 'Not Started',
@@ -63,7 +65,8 @@ export function saveChatMessage(
   data: ChatMessageData
 ) {
     const chatHistoryCollection = collection(db, 'users', userId, 'chatHistory');
-    return addDocumentNonBlocking(chatHistoryCollection, {
+    // Not awaiting this is fine, as we have a real-time listener
+    return addDoc(chatHistoryCollection, {
         ...data,
         userId,
         createdAt: serverTimestamp(),

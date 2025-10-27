@@ -17,6 +17,7 @@ import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebas
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { ChatMessage } from '@/lib/types';
 import { formatDistanceToNow } from 'date-fns';
+import { saveChatMessage } from '@/lib/db';
 
 const formSchema = z.object({
   message: z.string().min(1, 'Message cannot be empty.'),
@@ -67,11 +68,18 @@ export default function AiAssistantClient({ userId }: AiAssistantClientProps) {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!firestore) return;
     setIsThinking(true);
-    const userMessage: Message = { role: 'user', content: values.message };
-    const newMessages = [...messages, userMessage];
+    const userMessageContent = values.message;
+    
+    // Optimistically update UI with user message
+    const userMessageForUI: Message = { role: 'user', content: userMessageContent, createdAt: new Date() };
+    const newMessages = [...messages, userMessageForUI];
     setMessages(newMessages);
     form.reset();
+    
+    // Save user message to Firestore
+    await saveChatMessage(firestore, userId, { role: 'user', content: userMessageContent });
 
     try {
       const historyForApi = newMessages.map((msg) => ({
@@ -80,8 +88,19 @@ export default function AiAssistantClient({ userId }: AiAssistantClientProps) {
       }));
 
       const result = await chatWithAssistant({ history: historyForApi, userId });
-      // The assistant flow now saves the messages, so we don't need to add them here.
-      // The real-time listener will pick up the new messages.
+      
+      if (result.message) {
+        // Save model response to Firestore
+        await saveChatMessage(firestore, userId, { role: 'model', content: result.message });
+      } else {
+         const errorMessage: Message = {
+            role: 'model',
+            content: "Sorry, I couldn't generate a response. Please try again.",
+        };
+        setMessages([...newMessages, errorMessage]);
+      }
+      // The real-time listener will pick up the new messages from firestore, including the one from the model
+      
     } catch (error)
     {
       console.error('AI assistant error:', error);
@@ -89,6 +108,7 @@ export default function AiAssistantClient({ userId }: AiAssistantClientProps) {
         role: 'model',
         content: "Sorry, I'm having trouble connecting right now. Please try again later.",
       };
+      // We don't save this error message to history.
       setMessages([...newMessages, errorMessage]);
     } finally {
       setIsThinking(false);
@@ -143,7 +163,7 @@ export default function AiAssistantClient({ userId }: AiAssistantClientProps) {
                     </div>
                      {message.createdAt && (
                         <div className="invisible absolute -bottom-5 right-2 text-xs text-muted-foreground group-hover:visible">
-                          {formatDistanceToNow(message.createdAt.toDate(), { addSuffix: true })}
+                          {formatDistanceToNow(message.createdAt.toDate ? message.createdAt.toDate() : new Date(message.createdAt), { addSuffix: true })}
                         </div>
                       )}
                   </div>
