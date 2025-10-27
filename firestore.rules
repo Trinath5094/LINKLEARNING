@@ -1,20 +1,20 @@
 /**
- * @file Firebase Security Rules for LinkLearn application.
+ * @fileoverview Firestore Security Rules for LinkLearn application.
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model.  Each user can only access their own profile data and the learning resources they have created.
+ * This ruleset enforces a strict user-ownership model for all data. Each user
+ * has complete control over their own data tree, while other users cannot
+ * access it.
  *
  * Data Structure:
- * - User profiles are stored in `/users/{userId}`.
- * - Learning resources are stored in `/users/{userId}/resources/{resourceId}`.
+ * - /users/{userId}: Stores user profile information. Only the user can read/write their own profile.
+ * - /users/{userId}/resources/{resourceId}: Stores learning resources for each user. Only the user can read/write resources under their ID.
+ * - /users/{userId}/chatHistory/{messageId}: Stores chat history for each user. Only the user can read/write chat history under their ID.
  *
  * Key Security Decisions:
- * - Users can only create, read, update, and delete their own resources.
- * - Listing resources is restricted to the owner.
- * - No global admin roles are defined.
- *
- * Denormalization for Authorization:
- * - Resource documents contain a `userId` field that is used to enforce ownership, avoiding the need for complex queries.
+ * - Users can only access their own data.
+ * - Data is structured to easily enforce ownership using path-based rules.
+ * - Data validation is limited to ownership and relational integrity checks during this prototyping phase.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -23,42 +23,82 @@ service cloud.firestore {
     /**
      * @description Controls access to user profile information.
      * @path /users/{userId}
-     * @allow (create) Signed-in user creates their own profile (userId matches auth.uid).
-     * @allow (get, update, delete) Signed-in user accesses their own profile (userId matches auth.uid).
-     * @deny (create, update, delete) Signed-in user tries to access another user's profile (userId does not match auth.uid).
-     * @deny (list) Listing all users is not allowed.
-     * @principle Enforces document ownership for user profiles.
+     * @allow (create) User with ID 'user123' can create their profile.
+     *     Request: auth.uid == 'user123'
+     * @allow (get, update, delete) User with ID 'user123' can read/update/delete their profile.
+     *     Request: auth.uid == 'user123'
+     * @deny (get, update, delete) User with ID 'user456' cannot read/update/delete user 'user123' profile.
+     *     Request: auth.uid == 'user456'
+     * @principle Enforces document ownership for writes and reads.
      */
     match /users/{userId} {
       function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+        return request.auth.uid == userId;
+      }
+
+      function isSignedIn() {
+        return request.auth != null;
       }
 
       allow get: if isOwner(userId);
-      allow list: if false; // Listing all users is not permitted.
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isOwner(userId) && resource != null;
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isOwner(userId);
+      allow delete: if isSignedIn() && isOwner(userId);
     }
 
     /**
      * @description Controls access to learning resources associated with a user.
      * @path /users/{userId}/resources/{resourceId}
-     * @allow (create) Signed-in user creates a resource under their own user ID.
-     * @allow (get, list, update, delete) Signed-in user accesses resources associated with their user ID.
-     * @deny (create, get, list, update, delete) Signed-in user tries to access resources under another user's ID.
-     * @principle Enforces document ownership for learning resources.
+     * @allow (create) User with ID 'user123' can create a resource under their ID.
+     *     Request: auth.uid == 'user123'
+     * @allow (get, update, delete) User with ID 'user123' can read/update/delete a resource under their ID.
+     *     Request: auth.uid == 'user123'
+     * @deny (get, update, delete) User with ID 'user456' cannot read/update/delete a resource under user 'user123' ID.
+     *     Request: auth.uid == 'user456'
+     * @principle Enforces document ownership for writes and reads.
      */
     match /users/{userId}/resources/{resourceId} {
       function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+        return request.auth.uid == userId;
+      }
+
+      function isSignedIn() {
+        return request.auth != null;
       }
 
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isOwner(userId) && resource != null && request.resource.data.userId == resource.data.userId;
-      allow delete: if isOwner(userId) && resource != null;
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isOwner(userId);
+      allow delete: if isSignedIn() && isOwner(userId);
+    }
+
+    /**
+     * @description Controls access to chat history for the AI assistant for each user.
+     * @path /users/{userId}/chatHistory/{messageId}
+     * @allow (create) User with ID 'user123' can create a chat message under their ID.
+     *     Request: auth.uid == 'user123'
+     * @allow (get, update, delete) User with ID 'user123' can read/update/delete a chat message under their ID.
+     *     Request: auth.uid == 'user123'
+     * @deny (get, update, delete) User with ID 'user456' cannot read/update/delete a chat message under user 'user123' ID.
+     *     Request: auth.uid == 'user456'
+     * @principle Enforces document ownership for writes and reads.
+     */
+    match /users/{userId}/chatHistory/{messageId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isOwner(userId);
+      allow delete: if isSignedIn() && isOwner(userId);
     }
   }
 }
