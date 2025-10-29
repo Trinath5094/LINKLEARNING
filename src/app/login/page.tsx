@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
   GoogleAuthProvider,
-  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   UserCredential,
 } from 'firebase/auth';
 import { useAuth, useUser } from '@/firebase';
@@ -21,19 +22,16 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Loader from '@/components/loader';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
+import { useToast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
   const router = useRouter();
   const auth = useAuth();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
+  const [isProcessingLogin, setIsProcessingLogin] = useState(true);
+  const { toast } = useToast();
   const loginBg = PlaceHolderImages.find((p) => p.id === 'login-background');
-
-  useEffect(() => {
-    if (!isUserLoading && user) {
-      router.push('/');
-    }
-  }, [user, isUserLoading, router]);
 
   const saveUserToFirestore = async (credential: UserCredential) => {
     if (!firestore) return;
@@ -53,23 +51,55 @@ export default function LoginPage() {
     // If user exists, we do nothing.
   };
 
+  useEffect(() => {
+    if (!isUserLoading && user) {
+      router.push('/');
+      return;
+    }
+
+    // This effect handles the result of a redirect login
+    async function handleRedirect() {
+      if (!auth) {
+        setIsProcessingLogin(false);
+        return;
+      }
+      try {
+        const result = await getRedirectResult(auth);
+        if (result) {
+          // User has successfully signed in via redirect.
+          await saveUserToFirestore(result);
+          router.push('/');
+        } else {
+          // No redirect result, so the user is just visiting the login page.
+          setIsProcessingLogin(false);
+        }
+      } catch (error: any) {
+        // Handle potential errors from the redirect result
+        console.error('Error getting redirect result:', error);
+        toast({
+            variant: 'destructive',
+            title: 'Sign-In Failed',
+            description: 'Could not complete sign-in. Please try again.',
+        });
+        setIsProcessingLogin(false);
+      }
+    }
+
+    handleRedirect();
+    
+    // We only want this to run once on mount, auth will be stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isUserLoading, user, router, auth]);
+
+
   const handleGoogleSignIn = async () => {
     if (!auth) return;
     const provider = new GoogleAuthProvider();
-    try {
-      const credential = await signInWithPopup(auth, provider);
-      await saveUserToFirestore(credential);
-      router.push('/');
-    } catch (error: any) {
-      // Don't log an error if the user simply closes the popup.
-      if (error.code === 'auth/popup-closed-by-user') {
-        return;
-      }
-      console.error('Error during Google sign-in:', error);
-    }
+    // We start the redirect flow here. The result is handled by the useEffect.
+    await signInWithRedirect(auth, provider);
   };
 
-  if (isUserLoading || user) {
+  if (isUserLoading || user || isProcessingLogin) {
     return <Loader />;
   }
 
