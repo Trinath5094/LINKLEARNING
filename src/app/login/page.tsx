@@ -60,7 +60,11 @@ export default function LoginPage() {
       const credential = await signInWithPopup(auth, provider);
       await saveUserToFirestore(credential);
       router.push('/');
-    } catch (error) {
+    } catch (error: any) {
+      // Don't log an error if the user simply closes the popup.
+      if (error.code === 'auth/popup-closed-by-user') {
+        return;
+      }
       console.error('Error during Google sign-in:', error);
     }
   };
