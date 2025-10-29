@@ -9,7 +9,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import {z} from 'zod';
 
 const SummarizeLearningResourceInputSchema = z.object({
   url: z.string().describe('The URL of the learning resource to summarize.'),
@@ -30,7 +30,9 @@ const summarizeLearningResourcePrompt = ai.definePrompt({
   name: 'summarizeLearningResourcePrompt',
   input: {schema: SummarizeLearningResourceInputSchema},
   output: {schema: SummarizeLearningResourceOutputSchema},
-  prompt: `You are an expert summarizer of learning resources. Please provide a concise summary of the content found at the following URL:\n\n{{{url}}}`,
+  prompt: `You are an expert summarizer of learning resources. Please provide a concise summary of the content from the provided web page.
+  
+Content: {{{contentFromUrl url=url}}}`,
 });
 
 const summarizeLearningResourceFlow = ai.defineFlow(
