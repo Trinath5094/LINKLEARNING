@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import type { Resource } from '@/lib/types';
 import DashboardClient from '@/components/dashboard-client';
 import Loader from '@/components/loader';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -14,14 +14,15 @@ export default function DashboardPage() {
   const firestore = useFirestore();
 
   const resourcesQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (!user || !firestore) return null;
     return query(
       collection(firestore, 'users', user.uid, 'resources'),
       orderBy('createdAt', 'desc')
     );
   }, [firestore, user]);
 
-  const { data: resources, isLoading: dataLoading } = useCollection<Resource>(resourcesQuery);
+  const { data: resources, isLoading: dataLoading } =
+    useCollection<Resource>(resourcesQuery);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -33,5 +34,7 @@ export default function DashboardPage() {
     return <Loader />;
   }
 
-  return <DashboardClient initialResources={resources || []} userId={user.uid} />;
+  return (
+    <DashboardClient initialResources={resources || []} userId={user.uid} />
+  );
 }

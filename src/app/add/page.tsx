@@ -15,9 +15,9 @@ export default function AddResourcePage() {
       router.push('/login');
     }
   }, [user, isUserLoading, router]);
-  
-  if(isUserLoading || !user) {
-    return <Loader />
+
+  if (isUserLoading || !user) {
+    return <Loader />;
   }
 
   return <AddResourceForm userId={user.uid} />;

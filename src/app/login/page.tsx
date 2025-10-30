@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
   GoogleAuthProvider,
-  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   UserCredential,
 } from 'firebase/auth';
-import { useAuth, useUser } from '@/firebase';
+import { useAuth, useUser, useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -20,20 +21,15 @@ import {
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Loader from '@/components/loader';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
+import { Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
   const auth = useAuth();
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
+  const [isProcessingRedirect, setIsProcessingRedirect] = useState(true);
   const loginBg = PlaceHolderImages.find((p) => p.id === 'login-background');
-
-  useEffect(() => {
-    if (!isUserLoading && user) {
-      router.push('/');
-    }
-  }, [user, isUserLoading, router]);
 
   const saveUserToFirestore = async (credential: UserCredential) => {
     if (!firestore) return;
@@ -48,24 +44,46 @@ export default function LoginPage() {
         email: user.email,
         displayName: user.displayName,
         photoURL: user.photoURL,
-      });
+      }, { merge: true });
     }
     // If user exists, we do nothing.
   };
 
-  const handleGoogleSignIn = async () => {
+  // Handle the redirect result when the page loads
+  useEffect(() => {
+    if (auth) {
+      getRedirectResult(auth)
+        .then(async (credential) => {
+          if (credential) {
+            // User has successfully signed in.
+            await saveUserToFirestore(credential);
+            router.push('/');
+          } else {
+            // No user, stop the loading indicator
+            setIsProcessingRedirect(false);
+          }
+        })
+        .catch((error) => {
+          console.error('Error getting redirect result:', error);
+          setIsProcessingRedirect(false);
+        });
+    }
+  }, [auth, router, firestore]);
+
+  // If user is already logged in, redirect to dashboard
+  useEffect(() => {
+    if (!isUserLoading && user) {
+      router.push('/');
+    }
+  }, [user, isUserLoading, router]);
+
+  const handleGoogleSignIn = () => {
     if (!auth) return;
     const provider = new GoogleAuthProvider();
-    try {
-      const credential = await signInWithPopup(auth, provider);
-      await saveUserToFirestore(credential);
-      router.push('/');
-    } catch (error) {
-      console.error('Error during Google sign-in:', error);
-    }
+    signInWithRedirect(auth, provider);
   };
-
-  if (isUserLoading || user) {
+  
+  if (isUserLoading || isProcessingRedirect || user) {
     return <Loader />;
   }
 
